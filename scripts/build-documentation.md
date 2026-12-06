@@ -113,7 +113,7 @@ arm64 croisé 1 h 50 de plus.
 
 ## Ubuntu / Debian (.deb)
 
-### Pré-requis (Ubuntu 24.04)
+### Pré-requis (Ubuntu 24.04 et 26.04)
 
 Depuis la fusion de l'upstream d'octobre 2026, KeePassXC est en **Qt6** (6.2.4 minimum). Le plus simple est
 `INSTALL_DEPS=1 ./scripts/build-debian-package.sh`, qui installe exactement les paquets attendus, ou de compiler
@@ -122,7 +122,8 @@ dans un conteneur `ubuntu:24.04` pour ne rien installer sur la machine.
 - **toolchain** : `build-essential`, `cmake`, `ninja-build`, `pkg-config`
 - **Qt6** : `qt6-base-dev qt6-base-private-dev qt6-tools-dev qt6-tools-dev-tools qt6-base-dev-tools qt6-svg-dev qt6-5compat-dev qt6-l10n-tools`
 - **WebDAV** : `qtkeychain-qt6-dev` (optionnel : sans lui, le mot de passe WebDAV ne peut pas être mémorisé)
-- **autres** : `libbotan-2-dev libargon2-dev libminizip-dev zlib1g-dev libqrencode-dev libreadline-dev libkeyutils-dev libpcsclite-dev libusb-1.0-0-dev libxi-dev libxtst-dev libssl-dev`
+- **Botan** : `libbotan-2-dev` sur 24.04, `libbotan-3-dev` sur 26.04 (Botan 2 n'y est plus)
+- **autres** : `libargon2-dev libminizip-dev zlib1g-dev libqrencode-dev libreadline-dev libkeyutils-dev libpcsclite-dev libusb-1.0-0-dev libxi-dev libxtst-dev libssl-dev`
 
 ### Build “dev” (sans .deb)
 
@@ -153,6 +154,10 @@ ctest --output-on-failure
 ```bash
 ./scripts/build-debian-package.sh
 ```
+
+Le paquet est propre à la version d'Ubuntu qui le compile : ses dépendances sont calculées par
+`dpkg-shlibdeps`, et sa version porte un suffixe (`+ubuntu24.04`, `+ubuntu26.04`). `qt6-wayland` est recommandé
+(sessions Wayland seules, Ubuntu 26.04).
 
 Selon le script, le `.deb` se retrouvera dans un sous-répertoire de build/output (souvent `build/` ou un dossier `release/`).
 

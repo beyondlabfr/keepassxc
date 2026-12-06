@@ -11,7 +11,7 @@
 #   CMAKE_GENERATOR    ex. Ninja (défaut : déduit)
 #   DEB_PACKAGE_NAME   Nom du paquet (défaut : keepassxc)
 #   DEB_REVISION       Révision Debian (défaut : 1)
-#   DEB_VERSION        Surcharge la version du .deb (sinon dérivée de CMakeLists.txt + git)
+#   DEB_VERSION        Surcharge la version du .deb (sinon dérivée de CMakeLists.txt + git + distribution)
 #   EXTRA_CMAKE_ARGS   Arguments CMake additionnels (chaîne)
 #   JOBS               Parallélisme make/ninja (défaut : nproc)
 #   WITH_XC_DOCS       1 pour activer la doc (nécessite asciidoctor), 0 sinon (défaut : 0)
@@ -89,6 +89,10 @@ else
     GIT_DATE="$(TZ=UTC git -C "${ROOT}" log -1 --format=%cd --date=format-local:%Y%m%d%H%M 2>/dev/null || true)"
     [[ -n "${GIT_SHORT}" ]] && PKG_VERSION="${BASE_VERSION}-${DEB_REVISION}~git${GIT_DATE}.${GIT_SHORT}"
   fi
+  # Un paquet par version de distribution (dépendances différentes) : le suffixe les distingue,
+  # et la version la plus récente de la distribution l'emporte après une mise à niveau du système.
+  . /etc/os-release
+  PKG_VERSION="${PKG_VERSION}+${ID}${VERSION_ID}"
 fi
 
 # Normalise pour policy Debian (pas d'underscore en upstream version problématique)
@@ -99,9 +103,12 @@ DEB_OUT="${BUILD_DIR}/${DEB_PACKAGE_NAME}_${PKG_VERSION}_$(dpkg --print-architec
 if [[ "${INSTALL_DEPS}" == "1" ]]; then
   echo "==> Installation des dépendances de build (apt)…"
   sudo apt-get update
+  # Botan 3 quand la distribution l'a (Ubuntu 26.04 n'a plus Botan 2), sinon Botan 2
+  BOTAN_DEV=libbotan-2-dev
+  [[ -n "$(apt-cache policy libbotan-3-dev | awk '/Candidate:/ && $2 != "(none)"')" ]] && BOTAN_DEV=libbotan-3-dev
   sudo apt-get install -y --no-install-recommends \
     build-essential cmake pkg-config \
-    libbotan-2-dev libargon2-dev libminizip-dev zlib1g-dev \
+    "${BOTAN_DEV}" libargon2-dev libminizip-dev zlib1g-dev \
     libqrencode-dev libreadline-dev libkeyutils-dev \
     qt6-base-dev qt6-base-private-dev qt6-tools-dev qt6-tools-dev-tools qt6-base-dev-tools \
     qt6-svg-dev qt6-5compat-dev qt6-l10n-tools qtkeychain-qt6-dev \
@@ -196,10 +203,7 @@ if [[ ${#SHLIB_BINS[@]} -gt 0 ]] && command -v dpkg-shlibdeps >/dev/null 2>&1; t
   fi
 fi
 
-if [[ -z "${DEPENDS_LINE}" ]]; then
-  echo "Note: dpkg-shlibdeps a échoué ou est absent — utilisation d'une liste Depends générique."
-  DEPENDS_LINE="libc6 (>= 2.34), libstdc++6 (>= 13), libgcc-s1, libqt6core6t64 | libqt6core6, libqt6gui6t64 | libqt6gui6, libqt6widgets6t64 | libqt6widgets6, libqt6dbus6t64 | libqt6dbus6, libqt6network6t64 | libqt6network6, libqt6svg6, libqt6svgwidgets6, libqt6concurrent6t64 | libqt6concurrent6, libqt6keychain1, libbotan-2-19, libargon2-1, zlib1g, libqrencode4, libreadline8t64 | libreadline8, libminizip1t64 | libminizip1, libkeyutils1, libpcsclite1, libusb-1.0-0, libx11-6, libxi6, libxtst6"
-fi
+[[ -n "${DEPENDS_LINE}" ]] || die "dpkg-shlibdeps n'a pas pu calculer les dépendances."
 
 cat > "${STAGING}/DEBIAN/control" <<EOF
 Package: ${DEB_PACKAGE_NAME}
@@ -208,6 +212,7 @@ Section: utils
 Priority: optional
 Architecture: $(dpkg --print-architecture)
 Depends: ${DEPENDS_LINE}
+Recommends: qt6-wayland
 Installed-Size: ${INSTALLED_SIZE}
 Maintainer: Unofficial Build <root@localhost>
 Homepage: https://keepassxc.org
