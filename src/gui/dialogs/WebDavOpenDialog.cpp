@@ -46,6 +46,7 @@ WebDavOpenDialog::WebDavOpenDialog(QWidget* parent)
     }
 
     m_ui->warningLabel->setVisible(false);
+    m_ui->problemLabel->setVisible(false);
 
     connect(m_ui->urlLineEdit, &QLineEdit::textChanged, this, &WebDavOpenDialog::updateState);
     connect(m_ui->usernameLineEdit, &QLineEdit::textChanged, this, &WebDavOpenDialog::updateState);
@@ -82,6 +83,12 @@ void WebDavOpenDialog::setInitialConfig(const Database::RemoteFileConfig& config
     }
 
     updateState();
+}
+
+void WebDavOpenDialog::setProblem(const QString& problem)
+{
+    m_ui->problemLabel->setText(problem);
+    m_ui->problemLabel->setVisible(!problem.isEmpty());
 }
 
 void WebDavOpenDialog::accept()

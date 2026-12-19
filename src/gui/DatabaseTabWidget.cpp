@@ -237,30 +237,63 @@ void DatabaseTabWidget::addWebDavDatabaseTab(const QString& url,
 {
     auto path = WebDavClient::normalizePath(QUrl(url));
 
-    // Like KeePass 2: ask for the connection settings unless they are known for this URL
+    auto switchToOpenDatabase = [&]() {
+        for (int i = 0, c = count(); i < c; ++i) {
+            auto* dbWidget = databaseWidgetFromIndex(i);
+            if (dbWidget && dbWidget->database()->filePath() == path) {
+                dbWidget->performUnlockDatabase(password, keyfile);
+                if (!inBackground) {
+                    // switch to existing tab if the database is already open
+                    setCurrentIndex(indexOf(dbWidget));
+                }
+                return true;
+            }
+        }
+        return false;
+    };
+    if (switchToOpenDatabase()) {
+        return;
+    }
+
+    // Like KeePass 2: ask for the connection settings until the server accepts them. The server decides,
+    // not what was remembered: settings without a password (or a changed password) would otherwise fail
+    // only after the database password has been typed, and again on every attempt.
     Database::RemoteFileConfig remote;
-    if (!WebDavCredentials::instance()->lookup(QUrl(path), remote)
-        || (remote.useAuthentication && remote.password.isEmpty())) {
+    bool known = WebDavCredentials::instance()->lookup(QUrl(path), remote)
+                 && !(remote.useAuthentication && remote.password.isEmpty());
+    if (!known) {
         remote.type = Database::RemoteFileConfig::Type::WebDav;
         remote.url = QUrl(path);
+    }
+    bool asked = false;
+    QString problem;
+    for (;;) {
+        if (known) {
+            const int status = Database::remoteFileStatus(remote);
+            if (status != 401 && status != 403) {
+                // Other failures are reported when the database is read
+                break;
+            }
+            problem = remote.useAuthentication && !remote.password.isEmpty()
+                          ? tr("The server rejected this user name or password (HTTP %1).").arg(status)
+                          : tr("The server requires a user name and password (HTTP %1).").arg(status);
+            remote.useAuthentication = true;
+            remote.password.clear();
+        }
         WebDavOpenDialog dialog(this);
         dialog.setInitialConfig(remote);
+        dialog.setProblem(problem);
         if (dialog.exec() != QDialog::Accepted) {
             return;
         }
         remote = dialog.remoteConfig();
-        storeWebDavSettings(remote);
         path = WebDavClient::normalizePath(remote.url);
+        known = true;
+        asked = true;
     }
-
-    for (int i = 0, c = count(); i < c; ++i) {
-        auto* dbWidget = databaseWidgetFromIndex(i);
-        if (dbWidget && dbWidget->database()->filePath() == path) {
-            dbWidget->performUnlockDatabase(password, keyfile);
-            if (!inBackground) {
-                // switch to existing tab if the database is already open
-                setCurrentIndex(indexOf(dbWidget));
-            }
+    if (asked) {
+        storeWebDavSettings(remote);
+        if (switchToOpenDatabase()) {
             return;
         }
     }

@@ -317,6 +317,15 @@ void Database::forgetRejectedPassword(int status, const RemoteFileConfig& remote
 }
 
 /**
+ * Asks the server whether it serves the file with these settings, before the database password is typed
+ */
+int Database::remoteFileStatus(const RemoteFileConfig& remote)
+{
+    WebDavClient client;
+    return client.head(requestOptions(remote)).status;
+}
+
+/**
  * Write an encrypted copy to a local file without attaching the database to it,
  * used for backups of a WebDAV database.
  */

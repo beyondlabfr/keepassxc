@@ -102,6 +102,13 @@
     </layout>
    </item>
    <item>
+    <widget class="QLabel" name="problemLabel">
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
     <widget class="QLabel" name="warningLabel">
      <property name="wordWrap">
       <bool>true</bool>

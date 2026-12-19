@@ -156,6 +156,8 @@ public:
 
 #ifdef KPXC_FEATURE_WEBDAV
     bool saveCopy(const QString& filePath, QString* error = nullptr);
+    // HTTP status of the WebDAV file with these settings (0 if the server cannot be reached)
+    static int remoteFileStatus(const RemoteFileConfig& remote);
 #endif
     void setRemoteFileConfig(const RemoteFileConfig& config);
     const RemoteFileConfig& remoteFileConfig() const;

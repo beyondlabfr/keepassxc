@@ -22,6 +22,8 @@ public:
 
     Database::RemoteFileConfig remoteConfig() const;
     void setInitialConfig(const Database::RemoteFileConfig& config);
+    // Why the settings are asked again (e.g. the server refused them); empty hides it
+    void setProblem(const QString& problem);
 
 public slots:
     void accept() override;
