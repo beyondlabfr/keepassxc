@@ -26,6 +26,15 @@
 
 using Remember = Database::RemoteFileConfig::Remember;
 
+namespace
+{
+    // A database is a file: an address without a file name (server or folder) can only be refused
+    bool namesFile(const QUrl& url)
+    {
+        return !url.path().isEmpty() && !url.path().endsWith(QLatin1Char('/'));
+    }
+} // namespace
+
 WebDavOpenDialog::WebDavOpenDialog(QWidget* parent)
     : QDialog(parent)
     , m_ui(new Ui::WebDavOpenDialog)
@@ -116,6 +125,7 @@ void WebDavOpenDialog::updateState()
         url.setScheme(QStringLiteral("https"));
     }
     bool valid = url.isValid() && !url.host().isEmpty() && WebDavClient::isWebDavScheme(url.scheme());
+    valid = valid && namesFile(url);
     if (valid && useAuth) {
         valid = !m_ui->usernameLineEdit->text().trimmed().isEmpty();
     }
@@ -125,10 +135,12 @@ void WebDavOpenDialog::updateState()
 
     const auto httpUrl = WebDavClient::toHttpUrl(url);
     const bool cleartext = httpUrl.scheme().compare(QLatin1String("http"), Qt::CaseInsensitive) == 0;
-    m_ui->warningLabel->setVisible(valid && useAuth && cleartext);
+    const bool missingFile = !url.host().isEmpty() && !namesFile(url);
+    m_ui->warningLabel->setVisible(missingFile || (valid && useAuth && cleartext));
     m_ui->warningLabel->setText(
-        tr("This address is not encrypted (http): the password will travel in clear text. Use https if the "
-           "server supports it."));
+        missingFile ? tr("The address must point to the database file, e.g. https://example.org/path/database.kdbx.")
+                    : tr("This address is not encrypted (http): the password will travel in clear text. Use https "
+                         "if the server supports it."));
 }
 
 bool WebDavOpenDialog::updateRemoteConfig()
@@ -137,7 +149,7 @@ bool WebDavOpenDialog::updateRemoteConfig()
     if (url.scheme().isEmpty()) {
         url.setScheme(QStringLiteral("https"));
     }
-    if (!url.isValid() || !WebDavClient::isWebDavScheme(url.scheme())) {
+    if (!url.isValid() || !WebDavClient::isWebDavScheme(url.scheme()) || !namesFile(url)) {
         return false;
     }
 

@@ -192,8 +192,10 @@ WebDavClient::Response WebDavClient::send(const QByteArray& method,
 
 QString WebDavClient::describeFailure(QNetworkReply* reply, int status, const RequestOptions& options)
 {
-    // Check the HTTP status before reply->error(): Qt reports 401/403 as AuthenticationRequiredError
-    if (status == 401 || status == 403) {
+    // Check the HTTP status before reply->error(): Qt reports 401 as AuthenticationRequiredError.
+    // Only 401 is about the user name and password: 403 comes once they are accepted, for an address the
+    // account may not read (e.g. a directory instead of the database file).
+    if (status == 401) {
         if (!options.useAuthentication || options.username.isEmpty() || options.password.isEmpty()) {
             return tr("WebDAV: the server requires a user name and password (HTTP %1). Open the database "
                       "again to enter them.")
@@ -202,6 +204,10 @@ QString WebDavClient::describeFailure(QNetworkReply* reply, int status, const Re
         return tr("WebDAV: the server rejected the user name or password (HTTP %1). Open the database "
                   "again to enter them.")
             .arg(status);
+    }
+    if (status == 403) {
+        return tr("WebDAV: the server refuses access to this address (HTTP 403). Check that it points to the "
+                  "database file, e.g. https://example.org/path/database.kdbx.");
     }
     if (status >= 300 && status < 400) {
         const auto location = reply->rawHeader("Location");

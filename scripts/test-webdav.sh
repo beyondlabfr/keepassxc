@@ -25,7 +25,7 @@ trap cleanup EXIT
 docker run -d --name "${NAME}" -p "127.0.0.1:${PORT}:80" \
     -v "${ROOT}/tests/webdav/httpd.conf:/usr/local/apache2/conf/httpd.conf:ro" \
     httpd:2.4 sh -c "
-        mkdir -p /srv/webdav/dav /srv/webdav/noetag /srv/webdav/nomove /srv/webdav/gzip /usr/local/apache2/var &&
+        mkdir -p /srv/webdav/dav /srv/webdav/noetag /srv/webdav/nomove /srv/webdav/gzip /srv/webdav/forbidden /usr/local/apache2/var &&
         chown -R daemon:daemon /srv/webdav /usr/local/apache2/var &&
         htpasswd -bc /usr/local/apache2/conf/htpasswd '${USER_NAME}' '${PASSWORD}' &&
         exec httpd-foreground" >/dev/null

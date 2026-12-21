@@ -52,6 +52,7 @@ private slots:
     void testUnchangedContentIsNoConflict();
     void testTruncatedServerFileOverwritten();
     void testRejectedPasswordAskedAgain();
+    void testForbiddenKeepsPassword();
 
 private:
     QString urlFor(const QString& area) const;

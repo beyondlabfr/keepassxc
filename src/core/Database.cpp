@@ -311,7 +311,7 @@ bool Database::openFromWebDav(const QString& filePath, QSharedPointer<const Comp
  */
 void Database::forgetRejectedPassword(int status, const RemoteFileConfig& remote)
 {
-    if ((status == 401 || status == 403) && remote.useAuthentication && !remote.password.isEmpty()) {
+    if (status == 401 && remote.useAuthentication && !remote.password.isEmpty()) {
         WebDavCredentials::instance()->forgetSessionPassword(remote.url);
     }
 }

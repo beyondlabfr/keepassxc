@@ -255,9 +255,9 @@ void DatabaseTabWidget::addWebDavDatabaseTab(const QString& url,
         return;
     }
 
-    // Like KeePass 2: ask for the connection settings until the server accepts them. The server decides,
-    // not what was remembered: settings without a password (or a changed password) would otherwise fail
-    // only after the database password has been typed, and again on every attempt.
+    // Like KeePass 2: ask for the connection settings until the server accepts them (anything but 401).
+    // The server decides, not what was remembered: settings without a password (or a changed password)
+    // would otherwise fail only after the database password has been typed, and again on every attempt.
     Database::RemoteFileConfig remote;
     bool known = WebDavCredentials::instance()->lookup(QUrl(path), remote)
                  && !(remote.useAuthentication && remote.password.isEmpty());
@@ -270,8 +270,8 @@ void DatabaseTabWidget::addWebDavDatabaseTab(const QString& url,
     for (;;) {
         if (known) {
             const int status = Database::remoteFileStatus(remote);
-            if (status != 401 && status != 403) {
-                // Other failures are reported when the database is read
+            if (status != 401) {
+                // Other failures (403 for a wrong address included) are reported when the database is read
                 break;
             }
             problem = remote.useAuthentication && !remote.password.isEmpty()

@@ -446,3 +446,23 @@ void TestWebDav::testRejectedPasswordAskedAgain()
 
     WebDavCredentials::instance()->forget(QUrl(url));
 }
+
+void TestWebDav::testForbiddenKeepsPassword()
+{
+    // 403 comes once the user name and password are accepted (wrong address): they are not asked again
+    const auto url = urlFor("forbidden");
+    auto remote = remoteFor(url, m_password);
+    remote.remember = Remember::UserName;
+    WebDavCredentials::instance()->store(remote);
+    QCOMPARE(Database::remoteFileStatus(remote), 403);
+
+    QString error;
+    QVERIFY(!openDatabase(url, &error));
+    QVERIFY2(error.contains("HTTP 403") && error.contains("database file"), qPrintable(error));
+
+    Database::RemoteFileConfig known;
+    QVERIFY(WebDavCredentials::instance()->lookup(QUrl(url), known));
+    QCOMPARE(known.password, m_password);
+
+    WebDavCredentials::instance()->forget(QUrl(url));
+}
